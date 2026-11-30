@@ -1,9 +1,9 @@
 ---
-name: workspace-artifacts
-description: 在编码任务涉及一次性验证脚本、预览页、对比截图或其他中间文件时，规划存放位置，并在收尾时判断哪些产物应交付、保留或清理。
+name: agent-artifacts
+description: 在 AI 编程 Agent 的任务涉及一次性验证脚本、预览页、对比截图或其他中间文件时，规划存放位置，并在收尾时判断哪些产物应交付、保留或清理。
 ---
 
-# 任务产物整理
+# AI Agent 任务产物整理
 
 ## 开工前
 
@@ -30,9 +30,9 @@ description: 在编码任务涉及一次性验证脚本、预览页、对比截�
 在目标工作区根目录运行登记命令。以下 PowerShell 示例使用默认安装路径：
 
 ```powershell
-python "$HOME/.codex/skills/workspace-artifacts/scripts/artifacts.py" register -- .scratch/checkout-mobile/preview.html
+python "$HOME/.codex/skills/agent-artifacts/scripts/artifacts.py" register -- .scratch/checkout-mobile/preview.html
 ```
 
-需要从其他目录登记时，在子命令前传入 `--workspace <根目录>`。用户要求清理或预览时，使用配套子技能 [art-clean](skills/art-clean/SKILL.md)。
+需要从其他目录登记时，在子命令前传入 `--workspace <根目录>`。用户要求清理或预览时，使用配套子技能 [agent-clean](skills/agent-clean/SKILL.md)。
 
-查看已登记产物的状态与体积时使用 [art-status](skills/art-status/SKILL.md)。盘点指定目录中可能遗留的脚本、截图、页面和缓存时使用 [art-scan](skills/art-scan/SKILL.md)。
+查看已登记产物的状态与体积时使用 [agent-status](skills/agent-status/SKILL.md)。盘点指定目录中可能遗留的脚本、截图、页面和缓存时使用 [agent-scan](skills/agent-scan/SKILL.md)。

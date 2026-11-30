@@ -1,0 +1,49 @@
+# Agent Artifacts
+
+一组用于管理 **AI 编程 Agent 在工作区生成的文件** 的 Codex 技能。比如，Agent 排查界面遮挡时可能留下复现脚本、预览页面、修改前后的截图和差异图。这组技能帮助决定哪些文件用于交付或长期回归测试，哪些可以在验证结束后登记清理。
+
+## 在 Codex 中使用
+
+| 技能 | 调用示例 | 用途 |
+| --- | --- | --- |
+| `$agent-artifacts` | `$agent-artifacts 整理这次结算页修复的验证产物` | 开工前选定位置，执行中按任务归集，收尾时登记已用完的临时文件 |
+| `$agent-scan` | `$agent-scan 扫描当前项目` | 只读盘点可能遗留的脚本、页面、截图和缓存，列出路径、大小及匹配原因 |
+| `$agent-status` | `$agent-status` | 按目录查看已登记文件的数量、已知体积及当前状态 |
+| `$agent-clean` | `$agent-clean 预览` 或 `$agent-clean` | 预览或执行清理，仅处理当前工作区中符合条件的登记项 |
+
+## 哪些文件会被清理
+
+Agent 在任务中确认文件由本次任务生成、用途已结束且没有依赖后，才将它登记。例如，已经用完的临时预览页可以登记；准备放进 PR 的对比图应保留，长期回归测试应进入项目测试套件。
+
+扫描依据是文件名和目录。人工创建的文件也可能命中，候选列表不能证明文件由 AI 生成。扫描不会自动登记。清理执行时会再次检查文件身份、修改时间、内容摘要和 Git 跟踪状态。登记后被编辑或替换的文件、链接以及已被 Git 跟踪的文件都会保留。
+
+## 安装到 Codex（Windows PowerShell）
+
+需要 Git、Python 3，以及此私有仓库的读取权限。以下命令用于首次安装到默认用户技能目录：
+
+```powershell
+$skills = Join-Path $HOME '.codex/skills'
+$repo = Join-Path $skills 'agent-artifacts'
+git clone https://github.com/shendulcf/agent-artifacts.git $repo
+if ($LASTEXITCODE -ne 0) { throw '克隆失败，请检查仓库访问权限和安装路径。' }
+foreach ($name in 'agent-scan', 'agent-status', 'agent-clean') {
+    New-Item -ItemType Junction -Path (Join-Path $skills $name) -Target (Join-Path $repo "skills/$name")
+}
+```
+
+安装后打开新的 Codex 会话即可调用。已安装的副本可在仓库目录运行 `git pull --ff-only` 更新。
+
+## 从命令行使用
+
+在要管理的工作区根目录运行。以下示例中，只有已确认用完的文件才适合执行登记步骤。
+
+```powershell
+$tool = Join-Path $HOME '.codex/skills/agent-artifacts/scripts/artifacts.py'
+python $tool scan
+python $tool register -- .scratch/checkout-mobile/preview.html
+python $tool status
+python $tool clean --preview
+python $tool clean
+```
+
+在其他目录运行时，可在子命令前传入 `--workspace <路径>`。登记记录按工作区绝对路径隔离，沿用既有本地数据库。
