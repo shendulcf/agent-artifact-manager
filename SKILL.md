@@ -34,3 +34,5 @@ python "$HOME/.codex/skills/artifact-hygiene/scripts/artifacts.py" register -- .
 ```
 
 需要从其他目录登记时，在子命令前传入 `--workspace <根目录>`。用户要求清理或预览时，使用配套子技能 [ah-clean](skills/ah-clean/SKILL.md)。
+
+查看已登记产物的状态与体积时使用 [ah-status](skills/ah-status/SKILL.md)。盘点指定目录中可能遗留的脚本、截图、页面和缓存时使用 [ah-scan](skills/ah-scan/SKILL.md)。
