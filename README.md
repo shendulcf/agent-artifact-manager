@@ -1,6 +1,6 @@
 # Agent Artifact Manager · AI Agent 产物管理
 
-一组用于管理 **AI 编程 Agent 在工作区生成的文件** 的 Codex 技能。比如，Agent 排查界面遮挡时可能留下复现脚本、预览页面、修改前后的截图和差异图。这组技能帮助决定哪些文件用于交付或长期回归测试，哪些可以在验证结束后登记清理。
+一组用于管理 **AI 编程 Agent 在工作区生成的文件** 的 Agent 技能。比如，Agent 排查界面遮挡时可能留下复现脚本、预览页面、修改前后的截图和差异图。这组技能帮助决定哪些文件用于交付或长期回归测试，哪些可以在验证结束后登记清理。
 
 ## 在 Codex 中使用
 
@@ -34,6 +34,18 @@ npx --yes skills add shendulcf/agent-artifact-manager --full-depth --list
 ```
 
 安装后开启新的 Codex 会话。Windows PowerShell 若限制运行 `npx.ps1`，可将上述命令中的 `npx` 写作 `npx.cmd`。
+
+## 安装到其他 Agent
+
+在目标项目根目录执行。使用 Antigravity CLI（`agy`）时：
+
+```sh
+npx --yes skills add shendulcf/agent-artifact-manager --full-depth --agent antigravity-cli --skill '*' -y
+```
+
+Claude Code 使用 `--agent claude-code`，Antigravity 桌面版使用 `--agent antigravity`。也可一次指定多个目标，例如 `--agent antigravity-cli claude-code`。用户级安装可追加 `--global`。仓库为私有，安装时需要 Git 读取权限。
+
+已用 skills 1.5.18 在隔离的 Windows 项目验证三个目标的项目级安装。两个 Antigravity 目标使用 `.agents/skills/`，Claude Code 在 `.claude/skills/` 下建立对应入口。验证覆盖安装器和技能文件；客户端内的技能调用仍待分别验证。
 
 ## 手动安装到 Codex（Windows PowerShell）
 
