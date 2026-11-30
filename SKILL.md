@@ -29,6 +29,8 @@ description: 在 AI 编程 Agent 的任务涉及一次性验证脚本、预览�
 
 在目标工作区根目录运行登记命令。以下 PowerShell 示例使用默认安装路径：
 
+使用已加载的主技能目录定位 `scripts/artifacts.py`。npx 项目安装的路径为 `.agents/skills/agent-artifact-manager/scripts/artifacts.py`（相对于安装项目根目录）；下例采用手动安装路径。
+
 ```powershell
 python "$HOME/.codex/skills/agent-artifact-manager/scripts/artifacts.py" register -- .scratch/checkout-mobile/preview.html
 ```

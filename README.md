@@ -17,7 +17,25 @@ Agent 在任务中确认文件由本次任务生成、用途已结束且没有�
 
 扫描依据是文件名和目录。人工创建的文件也可能命中，候选列表不能证明文件由 AI 生成。扫描不会自动登记。清理执行时会再次检查文件身份、修改时间、内容摘要和 Git 跟踪状态。登记后被编辑或替换的文件、链接以及已被 Git 跟踪的文件都会保留。
 
-## 安装到 Codex（Windows PowerShell）
+## 使用 npx 安装到 Codex
+
+需要 Node.js（含 npx）、Git 和本私有仓库的读取权限。运行技能脚本还需要 Python 3。在目标项目根目录执行：
+
+```sh
+npx --yes skills add shendulcf/agent-artifact-manager --full-depth --agent codex --skill '*' -y
+```
+
+该命令将四个技能安装到项目的 `.agents/skills/`。本仓库的主技能位于根目录，三个子技能在 `skills/` 中，因此需要 `--full-depth` 才能全部发现。要安装到用户级，可在命令末尾加 `--global`。已有手动安装的 Git 检出可继续用 `git pull --ff-only` 更新。
+
+只查看可用技能：
+
+```sh
+npx --yes skills add shendulcf/agent-artifact-manager --full-depth --list
+```
+
+安装后开启新的 Codex 会话。Windows PowerShell 若限制运行 `npx.ps1`，可将上述命令中的 `npx` 写作 `npx.cmd`。
+
+## 手动安装到 Codex（Windows PowerShell）
 
 需要 Git、Python 3，以及此私有仓库的读取权限。以下命令用于首次安装到默认用户技能目录：
 
@@ -38,6 +56,7 @@ foreach ($name in 'agent-scan', 'agent-status', 'agent-clean') {
 在要管理的工作区根目录运行。以下示例中，只有已确认用完的文件才适合执行登记步骤。
 
 ```powershell
+# 手动安装的示例；npx 项目安装请使用 ./.agents/skills/agent-artifact-manager/scripts/artifacts.py
 $tool = Join-Path $HOME '.codex/skills/agent-artifact-manager/scripts/artifacts.py'
 python $tool scan
 python $tool register -- .scratch/checkout-mobile/preview.html

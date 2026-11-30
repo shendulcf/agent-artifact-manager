@@ -9,6 +9,8 @@ description: 用户输入 agent_scan 或要求盘点指定目录中可能遗留�
 
 使用配套的 `agent-artifact-manager/scripts/artifacts.py`。默认 Windows 安装位置示例如下：
 
+使用已加载的主技能目录定位 `scripts/artifacts.py`。npx 项目安装的路径为 `.agents/skills/agent-artifact-manager/scripts/artifacts.py`（相对于安装项目根目录）；下例采用手动安装路径。
+
 ```powershell
 python "$HOME/.codex/skills/agent-artifact-manager/scripts/artifacts.py" --workspace . scan
 ```
