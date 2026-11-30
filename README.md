@@ -17,15 +17,15 @@ Agent 在任务中确认文件由本次任务生成、用途已结束且没有�
 
 扫描依据是文件名和目录。人工创建的文件也可能命中，候选列表不能证明文件由 AI 生成。扫描不会自动登记。清理执行时会再次检查文件身份、修改时间、内容摘要和 Git 跟踪状态。登记后被编辑或替换的文件、链接以及已被 Git 跟踪的文件都会保留。
 
-## 使用 npx 安装到 Codex
+## 使用 npx 自动安装
 
 需要 Node.js（含 npx）、Git 和本私有仓库的读取权限。运行技能脚本还需要 Python 3。在目标项目根目录执行：
 
 ```sh
-npx --yes skills add shendulcf/agent-artifact-manager --full-depth --agent codex --skill '*' -y
+npx --yes skills add shendulcf/agent-artifact-manager --full-depth -y
 ```
 
-该命令将四个技能安装到项目的 `.agents/skills/`。本仓库的主技能位于根目录，三个子技能在 `skills/` 中，因此需要 `--full-depth` 才能全部发现。要安装到用户级，可在命令末尾加 `--global`。已有手动安装的 Git 检出可继续用 `git pull --ff-only` 更新。
+省略 `--agent` 时由安装器检测本机客户端并选择项目级技能入口。`-y` 表示接受默认选择；若未检测到客户端，skills 1.5.18 可能为全部支持的目标安装。仅需一个目标时可显式传入 `--agent`。本仓库的主技能位于根目录，三个子技能在 `skills/` 中，因此需要 `--full-depth` 才能全部发现。要安装到用户级，可在命令末尾加 `--global`。已有手动安装的 Git 检出可继续用 `git pull --ff-only` 更新。
 
 只查看可用技能：
 
@@ -35,7 +35,7 @@ npx --yes skills add shendulcf/agent-artifact-manager --full-depth --list
 
 安装后开启新的 Codex 会话。Windows PowerShell 若限制运行 `npx.ps1`，可将上述命令中的 `npx` 写作 `npx.cmd`。
 
-## 安装到其他 Agent
+## 可选：指定目标 Agent
 
 在目标项目根目录执行。使用 Antigravity CLI（`agy`）时：
 
