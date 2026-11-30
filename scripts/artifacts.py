@@ -97,7 +97,8 @@ def candidate_reason(relative):
     return None
 
 
-def scan(root):
+def scan(root, summary=False):
+    groups = {}
     skipped = {".git", ".hg", ".svn", "node_modules", ".venv", "venv"}
     count = total = errors = 0
 
@@ -131,9 +132,19 @@ def scan(root):
                 report_error(exc)
                 continue
             if stat.S_ISREG(info.st_mode) and not getattr(info, "st_file_attributes", 0) & 1024:
-                print(f"{info.st_size}\t{relative}\t{reason}")
+                if summary:
+                    number, size, examples = groups.get(reason, (0, 0, []))
+                    if len(examples) < 3:
+                        examples.append((relative, info.st_size))
+                    groups[reason] = number + 1, size + info.st_size, examples
+                else:
+                    print(f"{info.st_size}\t{relative}\t{reason}")
                 count += 1
                 total += info.st_size
+    for reason, (number, size, examples) in groups.items():
+        print(f"{reason}: files={number} bytes={size}")
+        for example, example_size in examples:
+            print(f"  {example_size}\t{example}")
     print(f"candidates={count} bytes={total} errors={errors}")
 
 
@@ -145,7 +156,7 @@ def run(args):
     db_path = state / "artifact-hygiene" / "registry.sqlite3"
     workspace = os.path.normcase(str(root))
     if args.command == "scan":
-        scan(root)
+        scan(root, args.summary)
         return 0
     if args.command == "status":
         show_status(root, db_path, workspace)
@@ -205,7 +216,8 @@ if __name__ == "__main__":
     parser.add_argument("--workspace", default=".", help="workspace root (default: current directory)")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser('status')
-    commands.add_parser('scan')
+    commands.add_parser('scan').add_argument('--summary', action='store_true',
+                                            help='show totals and up to three paths per reason')
     commands.add_parser("register").add_argument("files", nargs="+")
     commands.add_parser("clean").add_argument("--preview", action="store_true")
     try:

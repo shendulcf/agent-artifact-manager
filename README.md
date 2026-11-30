@@ -70,7 +70,7 @@ foreach ($name in 'agent-scan', 'agent-status', 'agent-clean') {
 ```powershell
 # 手动安装的示例；npx 项目安装请使用 ./.agents/skills/agent-artifact-manager/scripts/artifacts.py
 $tool = Join-Path $HOME '.codex/skills/agent-artifact-manager/scripts/artifacts.py'
-python $tool scan
+python $tool scan --summary  # 按原因统计，最多各列三个示例；去掉 --summary 查看全部路径
 python $tool register -- .scratch/checkout-mobile/preview.html
 python $tool status
 python $tool clean --preview
