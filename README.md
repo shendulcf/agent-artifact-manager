@@ -1,4 +1,4 @@
-# Agent Artifacts
+# Agent Artifact Manager · AI Agent 产物管理
 
 一组用于管理 **AI 编程 Agent 在工作区生成的文件** 的 Codex 技能。比如，Agent 排查界面遮挡时可能留下复现脚本、预览页面、修改前后的截图和差异图。这组技能帮助决定哪些文件用于交付或长期回归测试，哪些可以在验证结束后登记清理。
 
@@ -6,7 +6,7 @@
 
 | 技能 | 调用示例 | 用途 |
 | --- | --- | --- |
-| `$agent-artifacts` | `$agent-artifacts 整理这次结算页修复的验证产物` | 开工前选定位置，执行中按任务归集，收尾时登记已用完的临时文件 |
+| `$agent-artifact-manager` | `$agent-artifact-manager 整理这次结算页修复的验证产物` | 开工前选定位置，执行中按任务归集，收尾时登记已用完的临时文件 |
 | `$agent-scan` | `$agent-scan 扫描当前项目` | 只读盘点可能遗留的脚本、页面、截图和缓存，列出路径、大小及匹配原因 |
 | `$agent-status` | `$agent-status` | 按目录查看已登记文件的数量、已知体积及当前状态 |
 | `$agent-clean` | `$agent-clean 预览` 或 `$agent-clean` | 预览或执行清理，仅处理当前工作区中符合条件的登记项 |
@@ -23,8 +23,8 @@ Agent 在任务中确认文件由本次任务生成、用途已结束且没有�
 
 ```powershell
 $skills = Join-Path $HOME '.codex/skills'
-$repo = Join-Path $skills 'agent-artifacts'
-git clone https://github.com/shendulcf/agent-artifacts.git $repo
+$repo = Join-Path $skills 'agent-artifact-manager'
+git clone https://github.com/shendulcf/agent-artifact-manager.git $repo
 if ($LASTEXITCODE -ne 0) { throw '克隆失败，请检查仓库访问权限和安装路径。' }
 foreach ($name in 'agent-scan', 'agent-status', 'agent-clean') {
     New-Item -ItemType Junction -Path (Join-Path $skills $name) -Target (Join-Path $repo "skills/$name")
@@ -38,7 +38,7 @@ foreach ($name in 'agent-scan', 'agent-status', 'agent-clean') {
 在要管理的工作区根目录运行。以下示例中，只有已确认用完的文件才适合执行登记步骤。
 
 ```powershell
-$tool = Join-Path $HOME '.codex/skills/agent-artifacts/scripts/artifacts.py'
+$tool = Join-Path $HOME '.codex/skills/agent-artifact-manager/scripts/artifacts.py'
 python $tool scan
 python $tool register -- .scratch/checkout-mobile/preview.html
 python $tool status

@@ -7,8 +7,8 @@ description: 查看当前工作区已登记的临时产物、各任务的文件�
 
 从目标工作区运行父技能的清单查询。按任务目录报告数量和已知字节数，并列出可清理、已修改、已跟踪、缺失或无法核验的条目。对于自定义目录结构，按文件所在目录分组。
 
-使用配套的 `agent-artifacts/scripts/artifacts.py`。默认 Windows 安装位置示例如下：
+使用配套的 `agent-artifact-manager/scripts/artifacts.py`。默认 Windows 安装位置示例如下：
 
 ```powershell
-python "$HOME/.codex/skills/agent-artifacts/scripts/artifacts.py" --workspace . status
+python "$HOME/.codex/skills/agent-artifact-manager/scripts/artifacts.py" --workspace . status
 ```
