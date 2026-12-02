@@ -13,9 +13,9 @@
 
 ## 哪些文件会被清理
 
-Agent 在任务中确认文件由本次任务生成、用途已结束且没有依赖后，才将它登记。例如，已经用完的临时预览页可以登记；准备放进 PR 的对比图应保留，长期回归测试应进入项目测试套件。
+Agent 在任务中确认文件由本次任务生成、用途已结束且没有依赖后，才将它登记。例如，已经用完的临时预览页可以登记；准备放进 PR 的对比图应保留，长期回归测试应进入项目测试套件。若需撤销已登记但决定保留的文件，可使用 `unregister` 子命令。
 
-扫描依据是文件名和目录。人工创建的文件也可能命中，候选列表不能证明文件由 AI 生成。扫描不会自动登记。清理执行时会再次检查文件身份、修改时间、内容摘要和 Git 跟踪状态。登记后被编辑或替换的文件、链接以及已被 Git 跟踪的文件都会保留。
+扫描依据是文件名和目录。人工创建的文件也可能命中，候选列表不能证明文件由 AI 生成。扫描不会自动登记。清理执行时会再次检查文件身份、修改时间、内容摘要和 Git 跟踪状态。登记后被编辑或替换的文件、符号链接/目录联接以及已被 Git 跟踪的文件都会保留。
 
 ## 使用 npx 自动安装
 
@@ -65,16 +65,26 @@ foreach ($name in 'agent-scan', 'agent-status', 'agent-clean') {
 
 ## 从命令行使用
 
-在要管理的工作区根目录运行。以下示例中，只有已确认用完的文件才适合执行登记步骤。
+在要管理的工作区根目录运行（Linux/macOS 可将 `python` 换为 `python3`）。以下示例中，只有已确认用完的文件才适合执行登记步骤。所有子命令均支持 `--json` 输出结构化结果，便于 Agent 解析。
 
 ```powershell
 # 手动安装的示例；npx 项目安装请使用 ./.agents/skills/agent-artifact-manager/scripts/artifacts.py
 $tool = Join-Path $HOME '.codex/skills/agent-artifact-manager/scripts/artifacts.py'
 python $tool scan --summary  # 按原因统计，最多各列三个示例；去掉 --summary 查看全部路径
 python $tool register -- .scratch/checkout-mobile/preview.html
-python $tool status
+python $tool status --json
+python $tool unregister -- .scratch/checkout-mobile/preview.html  # 撤销登记但不删除磁盘文件
+python $tool unregister --missing                                # 清理已不存在的失效登记项
 python $tool clean --preview
 python $tool clean
 ```
 
-在其他目录运行时，可在子命令前传入 `--workspace <路径>`。登记记录按工作区绝对路径隔离，沿用既有本地数据库。
+在其他目录运行时，可在子命令前传入 `--workspace <路径>`。登记记录按工作区绝对路径隔离，沿用既有本地数据库并自动兼容旧版表结构。
+
+## 运行测试
+
+本仓库测试仅依赖 Python 标准库 `unittest`：
+
+```sh
+python3 -m unittest discover -s tests -v
+```
