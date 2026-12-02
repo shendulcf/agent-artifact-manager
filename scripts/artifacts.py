@@ -662,7 +662,7 @@ def run(args):
     if not root.is_dir():
         raise ValueError("workspace must be a directory")
     state = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local" / "state")
-    db_path = state / "artifact-hygiene" / "registry.sqlite3"
+    db_path = state / "agent-scratch" / "registry.sqlite3"
     workspace = os.path.normcase(str(root))
 
     if args.command == "scan":
@@ -709,7 +709,7 @@ def build_parser():
     unregister_parser.add_argument("files", nargs="*")
 
     clean_parser = commands.add_parser("clean", help="preview or delete eligible registered files")
-    clean_parser.add_argument("--preview", action="store_true", help="list actions without deleting files")
+    clean_parser.add_argument("--preview", "--dry-run", "-n", dest="preview", action="store_true", help="list actions without deleting files")
     clean_parser.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     return parser
 

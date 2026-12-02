@@ -1,4 +1,4 @@
-# Agent Artifact Manager · AI Agent 产物管理
+# Agent Scratch · AI Agent 临时产物管理
 
 一组用于管理 **AI 编程 Agent 在工作区生成的文件** 的 Agent 技能。比如，Agent 排查界面遮挡时可能留下复现脚本、预览页面、修改前后的截图和差异图。这组技能帮助决定哪些文件用于交付或长期回归测试，哪些可以在验证结束后登记清理。
 
@@ -6,7 +6,7 @@
 
 | 技能 | 调用示例 | 用途 |
 | --- | --- | --- |
-| `$agent-artifact-manager` | `$agent-artifact-manager 整理这次结算页修复的验证产物` | 开工前选定位置，执行中按任务归集，收尾时登记已用完的临时文件 |
+| `$agent-scratch` | `$agent-scratch 整理这次结算页修复的验证产物` | 开工前选定位置，执行中按任务归集，收尾时登记已用完的临时文件 |
 | `$agent-scan` | `$agent-scan 扫描当前项目` | 只读盘点可能遗留的脚本、页面、截图和缓存，列出路径、大小及匹配原因 |
 | `$agent-status` | `$agent-status` | 按目录查看已登记文件的数量、已知体积及当前状态 |
 | `$agent-clean` | `$agent-clean 预览` 或 `$agent-clean` | 预览或执行清理，仅处理当前工作区中符合条件的登记项 |
@@ -22,7 +22,7 @@ Agent 在任务中确认文件由本次任务生成、用途已结束且没有�
 需要 Node.js（含 npx）、Git 和本私有仓库的读取权限。运行技能脚本还需要 Python 3。在目标项目根目录执行：
 
 ```sh
-npx --yes skills add shendulcf/agent-artifact-manager --full-depth -y
+npx --yes skills add shendulcf/agent-scratch --full-depth -y
 ```
 
 省略 `--agent` 时由安装器检测本机客户端并选择项目级技能入口。`-y` 表示接受默认选择；若未检测到客户端，skills 1.5.18 可能为全部支持的目标安装。仅需一个目标时可显式传入 `--agent`。本仓库的主技能位于根目录，三个子技能在 `skills/` 中，因此需要 `--full-depth` 才能全部发现。要安装到用户级，可在命令末尾加 `--global`。已有手动安装的 Git 检出可继续用 `git pull --ff-only` 更新。
@@ -30,7 +30,7 @@ npx --yes skills add shendulcf/agent-artifact-manager --full-depth -y
 只查看可用技能：
 
 ```sh
-npx --yes skills add shendulcf/agent-artifact-manager --full-depth --list
+npx --yes skills add shendulcf/agent-scratch --full-depth --list
 ```
 
 安装后开启新的 Codex 会话。Windows PowerShell 若限制运行 `npx.ps1`，可将上述命令中的 `npx` 写作 `npx.cmd`。
@@ -40,7 +40,7 @@ npx --yes skills add shendulcf/agent-artifact-manager --full-depth --list
 在目标项目根目录执行。使用 Antigravity CLI（`agy`）时：
 
 ```sh
-npx --yes skills add shendulcf/agent-artifact-manager --full-depth --agent antigravity-cli --skill '*' -y
+npx --yes skills add shendulcf/agent-scratch --full-depth --agent antigravity-cli --skill '*' -y
 ```
 
 Claude Code 使用 `--agent claude-code`，Antigravity 桌面版使用 `--agent antigravity`。也可一次指定多个目标，例如 `--agent antigravity-cli claude-code`。用户级安装可追加 `--global`。仓库为私有，安装时需要 Git 读取权限。
@@ -53,8 +53,8 @@ Claude Code 使用 `--agent claude-code`，Antigravity 桌面版使用 `--agent 
 
 ```powershell
 $skills = Join-Path $HOME '.codex/skills'
-$repo = Join-Path $skills 'agent-artifact-manager'
-git clone https://github.com/shendulcf/agent-artifact-manager.git $repo
+$repo = Join-Path $skills 'agent-scratch'
+git clone https://github.com/shendulcf/agent-scratch.git $repo
 if ($LASTEXITCODE -ne 0) { throw '克隆失败，请检查仓库访问权限和安装路径。' }
 foreach ($name in 'agent-scan', 'agent-status', 'agent-clean') {
     New-Item -ItemType Junction -Path (Join-Path $skills $name) -Target (Join-Path $repo "skills/$name")
@@ -68,8 +68,8 @@ foreach ($name in 'agent-scan', 'agent-status', 'agent-clean') {
 在要管理的工作区根目录运行（Linux/macOS 可将 `python` 换为 `python3`）。以下示例中，只有已确认用完的文件才适合执行登记步骤。所有子命令均支持 `--json` 输出结构化结果，便于 Agent 解析。
 
 ```powershell
-# 手动安装的示例；npx 项目安装请使用 ./.agents/skills/agent-artifact-manager/scripts/artifacts.py
-$tool = Join-Path $HOME '.codex/skills/agent-artifact-manager/scripts/artifacts.py'
+# 手动安装的示例；npx 项目安装请使用 ./.agents/skills/agent-scratch/scripts/artifacts.py
+$tool = Join-Path $HOME '.codex/skills/agent-scratch/scripts/artifacts.py'
 python $tool scan --summary  # 按原因统计，最多各列三个示例；去掉 --summary 查看全部路径
 python $tool register -- .scratch/checkout-mobile/preview.html
 python $tool status --json
@@ -79,7 +79,7 @@ python $tool clean --preview
 python $tool clean
 ```
 
-在其他目录运行时，可在子命令前传入 `--workspace <路径>`。登记记录按工作区绝对路径隔离，沿用既有本地数据库并自动兼容旧版表结构。
+在其他目录运行时，可在子命令前传入 `--workspace <路径>`。登记记录按工作区绝对路径隔离，存储在本地状态目录 `agent-scratch/registry.sqlite3` 中，并自动兼容旧版表结构。
 
 ## 运行测试
 

@@ -1,5 +1,5 @@
 ---
-name: agent-artifact-manager
+name: agent-scratch
 description: Plan, group and retire temporary AI coding artifacts such as repro scripts, previews and comparison images (产物管理, 临时文件).
 ---
 

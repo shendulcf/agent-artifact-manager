@@ -39,7 +39,7 @@ class ArtifactsTestCase(unittest.TestCase):
         return subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
 
     def db_path(self):
-        return self.state_home / "artifact-hygiene" / "registry.sqlite3"
+        return self.state_home / "agent-scratch" / "registry.sqlite3"
 
     def init_git_repo(self, path=None):
         target = path or self.workspace
@@ -68,6 +68,13 @@ class ArtifactsTestCase(unittest.TestCase):
         preview_data = json.loads(preview_res.stdout)
         self.assertTrue(preview_data["preview"])
         self.assertEqual(preview_data["counts"]["eligible"], 1)
+        self.assertTrue(preview.exists())
+
+        dry_run_res = self.run_cli("clean", "--dry-run", "--json")
+        self.assertEqual(dry_run_res.returncode, 0, dry_run_res.stderr)
+        dry_run_data = json.loads(dry_run_res.stdout)
+        self.assertTrue(dry_run_data["preview"])
+        self.assertEqual(dry_run_data["counts"]["eligible"], 1)
         self.assertTrue(preview.exists())
 
         clean_res = self.run_cli("clean", "--json")
