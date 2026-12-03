@@ -1,80 +1,98 @@
-# Agent Artifact Manager · AI Agent 产物管理
+# Agent Scratch
 
-一组用于管理 **AI 编程 Agent 在工作区生成的文件** 的 Agent 技能。比如，Agent 排查界面遮挡时可能留下复现脚本、预览页面、修改前后的截图和差异图。这组技能帮助决定哪些文件用于交付或长期回归测试，哪些可以在验证结束后登记清理。
+[English](README.md) | [简体中文](README.zh-CN.md)
 
-## 在 Codex 中使用
+Track and remove temporary files that AI coding agents leave in a workspace, such as repro scripts, HTML previews, and before/after screenshots. Uses Python 3 standard library only. Works with Codex, Claude Code, Antigravity (IDE and `agy` CLI), Cursor, and OpenCode.
 
-| 技能 | 调用示例 | 用途 |
+Read the [tutorial](docs/tutorial.md) for a step-by-step walkthrough.
+
+## Skills
+
+Invocation syntax depends on the client: `$` in Codex, `/` in Claude Code and Cursor, or plain prompts in Antigravity.
+
+| Skill | Example | What it does |
 | --- | --- | --- |
-| `$agent-artifact-manager` | `$agent-artifact-manager 整理这次结算页修复的验证产物` | 开工前选定位置，执行中按任务归集，收尾时登记已用完的临时文件 |
-| `$agent-scan` | `$agent-scan 扫描当前项目` | 只读盘点可能遗留的脚本、页面、截图和缓存，列出路径、大小及匹配原因 |
-| `$agent-status` | `$agent-status` | 按目录查看已登记文件的数量、已知体积及当前状态 |
-| `$agent-clean` | `$agent-clean 预览` 或 `$agent-clean` | 预览或执行清理，仅处理当前工作区中符合条件的登记项 |
+| `agent-scratch` | `$agent-scratch organize verification files for the checkout fix` | Stages new tests, repros, previews, and screenshots under `.scratch/<task>/` first; promotes verified tests and registers disposable files after review |
+| `scratch-scan` | `$scratch-scan scan this project` | Lists likely leftover scripts, previews, screenshots, and caches with Git and registry status (read-only) |
+| `scratch-status` | `$scratch-status` | Shows registered files grouped by task or directory, with byte sizes and current state |
+| `scratch-keep` | `$scratch-keep .scratch/opt-a/diff.png` | Removes files from the cleanup registry without deleting them, or prunes missing entries |
+| `scratch-clean` | `$scratch-clean preview` or `$scratch-clean` | Previews or deletes eligible registered files (must be invoked explicitly) |
 
-## 哪些文件会被清理
+## What gets deleted
 
-Agent 在任务中确认文件由本次任务生成、用途已结束且没有依赖后，才将它登记。例如，已经用完的临时预览页可以登记；准备放进 PR 的对比图应保留，长期回归测试应进入项目测试套件。
+During a task, newly generated tests, repro scripts, previews, and screenshots land in `.scratch/<task>/` first so the main repository stays clean. After review, lasting tests move into the project test suite, PR evidence stays unregistered, and only disposable files created by the task are registered. If a file was registered by mistake, run `scratch-keep` (or `unregister`) to take it off the list.
 
-扫描依据是文件名和目录。人工创建的文件也可能命中，候选列表不能证明文件由 AI 生成。扫描不会自动登记。清理执行时会再次检查文件身份、修改时间、内容摘要和 Git 跟踪状态。登记后被编辑或替换的文件、链接以及已被 Git 跟踪的文件都会保留。
+`scan` matches paths and filenames only. It never guesses authorship, registers files, or deletes files. Before deleting anything, `clean` checks `lstat` identity (device, inode, size, mtime), SHA-256 hash, link status, and Git tracking status. Modified files, symlinks, junctions, and Git-tracked files are kept.
 
-## 使用 npx 自动安装
+## Install
 
-需要 Node.js（含 npx）、Git 和本私有仓库的读取权限。运行技能脚本还需要 Python 3。在目标项目根目录执行：
-
-```sh
-npx --yes skills add shendulcf/agent-artifact-manager --full-depth -y
-```
-
-省略 `--agent` 时由安装器检测本机客户端并选择项目级技能入口。`-y` 表示接受默认选择；若未检测到客户端，skills 1.5.18 可能为全部支持的目标安装。仅需一个目标时可显式传入 `--agent`。本仓库的主技能位于根目录，三个子技能在 `skills/` 中，因此需要 `--full-depth` 才能全部发现。要安装到用户级，可在命令末尾加 `--global`。已有手动安装的 Git 检出可继续用 `git pull --ff-only` 更新。
-
-只查看可用技能：
+Requires Node.js (`npx`), Git, and Python 3. Run in the repository root:
 
 ```sh
-npx --yes skills add shendulcf/agent-artifact-manager --full-depth --list
+npx --yes skills add shendulcf/agent-scratch --full-depth -y
 ```
 
-安装后开启新的 Codex 会话。Windows PowerShell 若限制运行 `npx.ps1`，可将上述命令中的 `npx` 写作 `npx.cmd`。
-
-## 可选：指定目标 Agent
-
-在目标项目根目录执行。使用 Antigravity CLI（`agy`）时：
+To target specific clients, pass `--agent`:
 
 ```sh
-npx --yes skills add shendulcf/agent-artifact-manager --full-depth --agent antigravity-cli --skill '*' -y
+npx --yes skills add shendulcf/agent-scratch --full-depth --agent antigravity-cli claude-code codex --skill '*' -y
 ```
 
-Claude Code 使用 `--agent claude-code`，Antigravity 桌面版使用 `--agent antigravity`。也可一次指定多个目标，例如 `--agent antigravity-cli claude-code`。用户级安装可追加 `--global`。仓库为私有，安装时需要 Git 读取权限。
+`--full-depth` is required because `agent-scratch` sits at the repository root while the four sub-skills sit under `skills/`. Add `--global` for a user-level install. On Windows PowerShell, use `npx.cmd` if execution policy blocks `npx.ps1`.
 
-已用 skills 1.5.18 在隔离的 Windows 项目验证三个目标的项目级安装。两个 Antigravity 目标使用 `.agents/skills/`，Claude Code 在 `.claude/skills/` 下建立对应入口。验证覆盖安装器和技能文件；客户端内的技能调用仍待分别验证。
+List available skills without installing:
 
-## 手动安装到 Codex（Windows PowerShell）
+```sh
+npx --yes skills add shendulcf/agent-scratch --full-depth --list
+```
 
-需要 Git、Python 3，以及此私有仓库的读取权限。以下命令用于首次安装到默认用户技能目录：
+## Manual install for Codex on Windows PowerShell
 
 ```powershell
 $skills = Join-Path $HOME '.codex/skills'
-$repo = Join-Path $skills 'agent-artifact-manager'
-git clone https://github.com/shendulcf/agent-artifact-manager.git $repo
-if ($LASTEXITCODE -ne 0) { throw '克隆失败，请检查仓库访问权限和安装路径。' }
-foreach ($name in 'agent-scan', 'agent-status', 'agent-clean') {
-    New-Item -ItemType Junction -Path (Join-Path $skills $name) -Target (Join-Path $repo "skills/$name")
+$repo = Join-Path $skills 'agent-scratch'
+git clone https://github.com/shendulcf/agent-scratch.git $repo
+if ($LASTEXITCODE -ne 0) { throw 'Clone failed. Check repository access and install path.' }
+foreach ($name in 'scratch-scan', 'scratch-status', 'scratch-keep', 'scratch-clean') {
+	New-Item -ItemType Junction -Path (Join-Path $skills $name) -Target (Join-Path $repo "skills/$name")
 }
 ```
 
-安装后打开新的 Codex 会话即可调用。已安装的副本可在仓库目录运行 `git pull --ff-only` 更新。
+Update a manual clone with `git pull --ff-only`.
 
-## 从命令行使用
+## CLI usage
 
-在要管理的工作区根目录运行。以下示例中，只有已确认用完的文件才适合执行登记步骤。
+Run from the workspace root. Use `python3` on Linux and macOS, or `python` on Windows. Every subcommand accepts `--json`.
 
-```powershell
-# 手动安装的示例；npx 项目安装请使用 ./.agents/skills/agent-artifact-manager/scripts/artifacts.py
-$tool = Join-Path $HOME '.codex/skills/agent-artifact-manager/scripts/artifacts.py'
-python $tool scan --summary  # 按原因统计，最多各列三个示例；去掉 --summary 查看全部路径
-python $tool register -- .scratch/checkout-mobile/preview.html
-python $tool status
-python $tool clean --preview
-python $tool clean
+```sh
+# For project installs, $TOOL is ./.agents/skills/agent-scratch/scripts/artifacts.py
+python3 "$TOOL" scan --summary --untracked-only
+python3 "$TOOL" register --task checkout-mobile -- .scratch/checkout-mobile/preview.html
+python3 "$TOOL" status --task checkout-mobile --json
+python3 "$TOOL" unregister -- .scratch/checkout-mobile/preview.html
+python3 "$TOOL" unregister --missing
+python3 "$TOOL" clean --dry-run --prune-empty-dirs
+python3 "$TOOL" clean --task checkout-mobile --older-than 7d --prune-empty-dirs
 ```
 
-在其他目录运行时，可在子命令前传入 `--workspace <路径>`。登记记录按工作区绝对路径隔离，沿用既有本地数据库。
+Pass `--workspace <path>` before the subcommand to target another directory. Registrations are stored per workspace path in `agent-scratch/registry.sqlite3` (`%LOCALAPPDATA%\agent-scratch\` on Windows, `~/.local/state/agent-scratch/` on Linux and macOS).
+
+## Project scan config (`.agent-scratch.json`)
+
+Add an optional `.agent-scratch.json` in the workspace root to skip large directories or add custom scan patterns. This file affects `scan` only and never widens what `clean` can delete.
+
+```json
+{
+	"skip_dirs": ["datasets", "checkpoints", "runs"],
+	"scratch_dirs": [".scratch", "tmp_exp"],
+	"extra_patterns": ["*.bak", "tmp_*.py"]
+}
+```
+
+## Tests
+
+Run the standard library `unittest` suite:
+
+```sh
+python3 -m unittest discover -s tests -v
+```
