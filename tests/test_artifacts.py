@@ -13,8 +13,9 @@ from pathlib import Path
 from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPT_PATH = REPO_ROOT / "scripts" / "artifacts.py"
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
+SCRIPT_DIR = REPO_ROOT / "skills" / "agent-scratch" / "scripts"
+SCRIPT_PATH = SCRIPT_DIR / "artifacts.py"
+sys.path.insert(0, str(SCRIPT_DIR))
 
 import artifacts  # noqa: E402
 

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO_ROOT / "scripts"))
+sys.path.insert(0, str(REPO_ROOT / "skills" / "agent-scratch" / "scripts"))
 
 import artifacts  # noqa: E402
 
@@ -37,7 +37,7 @@ def collect_cli_flags():
 class SkillsContractTestCase(unittest.TestCase):
     def test_all_skills_have_valid_frontmatter(self):
         expected = {
-            REPO_ROOT / "SKILL.md": "agent-scratch",
+            REPO_ROOT / "skills" / "agent-scratch" / "SKILL.md": "agent-scratch",
             REPO_ROOT / "skills" / "scratch-clean" / "SKILL.md": "scratch-clean",
             REPO_ROOT / "skills" / "scratch-keep" / "SKILL.md": "scratch-keep",
             REPO_ROOT / "skills" / "scratch-scan" / "SKILL.md": "scratch-scan",
@@ -73,8 +73,8 @@ class SkillsContractTestCase(unittest.TestCase):
             REPO_ROOT / "README.zh-CN.md",
             REPO_ROOT / "docs" / "tutorial.md",
             REPO_ROOT / "docs" / "tutorial.zh-CN.md",
-            REPO_ROOT / "SKILL.md",
-            REPO_ROOT / "scripts" / "artifacts.py",
+            REPO_ROOT / "skills" / "agent-scratch" / "SKILL.md",
+            REPO_ROOT / "skills" / "agent-scratch" / "scripts" / "artifacts.py",
             REPO_ROOT / "skills" / "scratch-clean" / "SKILL.md",
             REPO_ROOT / "skills" / "scratch-keep" / "SKILL.md",
             REPO_ROOT / "skills" / "scratch-scan" / "SKILL.md",
@@ -88,7 +88,7 @@ class SkillsContractTestCase(unittest.TestCase):
     def test_documented_flags_exist_in_cli_parser(self):
         known_flags = collect_cli_flags()
         skill_files = [
-            REPO_ROOT / "SKILL.md",
+            REPO_ROOT / "skills" / "agent-scratch" / "SKILL.md",
             REPO_ROOT / "skills" / "scratch-clean" / "SKILL.md",
             REPO_ROOT / "skills" / "scratch-keep" / "SKILL.md",
             REPO_ROOT / "skills" / "scratch-scan" / "SKILL.md",
@@ -99,6 +99,18 @@ class SkillsContractTestCase(unittest.TestCase):
             for flag in re.findall(r"`(--[a-z][a-z0-9-]*)`", content):
                 self.assertIn(flag, known_flags, f"documented flag {flag} in {path} missing from CLI")
 
+
+    def test_no_root_skill_md_and_no_nested_skills_directories(self):
+        self.assertFalse(
+            (REPO_ROOT / "SKILL.md").exists(),
+            "root SKILL.md causes duplicate nested skills under npx skills add",
+        )
+        for skill_dir in (REPO_ROOT / "skills").iterdir():
+            if skill_dir.is_dir():
+                self.assertFalse(
+                    (skill_dir / "skills").exists(),
+                    f"nested skills/ directory inside {skill_dir}",
+                )
 
 if __name__ == "__main__":
     unittest.main()

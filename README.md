@@ -29,31 +29,31 @@ During a task, newly generated tests, repro scripts, previews, and screenshots l
 Requires Node.js (`npx`), Git, and Python 3. Run in the repository root:
 
 ```sh
-npx --yes skills add shendulcf/agent-scratch --full-depth -y
+npx --yes skills add shendulcf/agent-scratch -y
 ```
 
 To target specific clients, pass `--agent`:
 
 ```sh
-npx --yes skills add shendulcf/agent-scratch --full-depth --agent antigravity-cli claude-code codex --skill '*' -y
+npx --yes skills add shendulcf/agent-scratch --agent antigravity-cli claude-code codex --skill '*' -y
 ```
 
-`--full-depth` is required because `agent-scratch` sits at the repository root while the four sub-skills sit under `skills/`. Add `--global` for a user-level install. On Windows PowerShell, use `npx.cmd` if execution policy blocks `npx.ps1`.
+All five skills live as flat sibling directories under `skills/`. Add `--global` for a user-level install. On Windows PowerShell, use `npx.cmd` if execution policy blocks `npx.ps1`.
 
 List available skills without installing:
 
 ```sh
-npx --yes skills add shendulcf/agent-scratch --full-depth --list
+npx --yes skills add shendulcf/agent-scratch --list
 ```
 
 ## Manual install for Codex on Windows PowerShell
 
 ```powershell
 $skills = Join-Path $HOME '.codex/skills'
-$repo = Join-Path $skills 'agent-scratch'
+$repo = Join-Path $HOME '.local/share/agent-scratch-repo'
 git clone https://github.com/shendulcf/agent-scratch.git $repo
 if ($LASTEXITCODE -ne 0) { throw 'Clone failed. Check repository access and install path.' }
-foreach ($name in 'scratch-scan', 'scratch-status', 'scratch-keep', 'scratch-clean') {
+foreach ($name in 'agent-scratch', 'scratch-scan', 'scratch-status', 'scratch-keep', 'scratch-clean') {
 	New-Item -ItemType Junction -Path (Join-Path $skills $name) -Target (Join-Path $repo "skills/$name")
 }
 ```

@@ -10,10 +10,10 @@
 - `git` 在 `PATH` 中可用。
 - 本地已克隆 `agent-scratch`。
 
-先设置 `TOOL` 指向 `scripts/artifacts.py`（Windows PowerShell 用 `$TOOL = "..."`）：
+先设置 `TOOL` 指向 `skills/agent-scratch/scripts/artifacts.py`（Windows PowerShell 用 `$TOOL = "..."`）：
 
 ```sh
-TOOL="/path/to/agent-scratch/scripts/artifacts.py"
+TOOL="/path/to/agent-scratch/skills/agent-scratch/scripts/artifacts.py"
 ```
 
 ## 1. 建一个示例仓库
@@ -151,7 +151,7 @@ removed=2 eligible=0 missing=0 kept=0
 
 ## 在 AI 编程 Agent 里使用
 
-通过 `npx skills add shendulcf/agent-scratch --full-depth -y` 安装后，直接在对话里调用：
+通过 `npx skills add shendulcf/agent-scratch -y` 安装后，直接在对话里调用：
 
 1. 用 `$agent-scratch 优化 app.py 并做基准对比` 开工（Claude Code 与 Cursor 用 `/agent-scratch`）。
 2. 用 `$scratch-status` 查看已登记文件。

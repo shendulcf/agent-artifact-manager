@@ -10,10 +10,10 @@ This tutorial walks through one full task in a temporary Git repository. You wil
 - Git on `PATH`.
 - A local copy of `agent-scratch`.
 
-Point `TOOL` at `scripts/artifacts.py`:
+Point `TOOL` at `skills/agent-scratch/scripts/artifacts.py`:
 
 ```sh
-TOOL="/path/to/agent-scratch/scripts/artifacts.py"
+TOOL="/path/to/agent-scratch/skills/agent-scratch/scripts/artifacts.py"
 ```
 
 ## 1. Create a sample repository
@@ -153,7 +153,7 @@ removed=2 eligible=0 missing=0 kept=0
 
 ## Same flow inside an AI coding agent
 
-After installing with `npx skills add shendulcf/agent-scratch --full-depth -y`:
+After installing with `npx skills add shendulcf/agent-scratch -y`:
 
 1. Start work with `$agent-scratch optimize app.py and benchmark it` (or `/agent-scratch` in Claude Code and Cursor).
 2. Run `$scratch-status` to inspect registered files.

@@ -29,31 +29,31 @@
 需要 Node.js（含 `npx`）、Git 和 Python 3。在目标仓库根目录运行：
 
 ```sh
-npx --yes skills add shendulcf/agent-scratch --full-depth -y
+npx --yes skills add shendulcf/agent-scratch -y
 ```
 
 只装给指定客户端时加上 `--agent`：
 
 ```sh
-npx --yes skills add shendulcf/agent-scratch --full-depth --agent antigravity-cli claude-code codex --skill '*' -y
+npx --yes skills add shendulcf/agent-scratch --agent antigravity-cli claude-code codex --skill '*' -y
 ```
 
-主技能在仓库根目录，4 个子技能在 `skills/` 下，所以必须带 `--full-depth`。装到用户级目录在末尾加 `--global`。Windows PowerShell 若拦截 `npx.ps1`，把 `npx` 换成 `npx.cmd`。
+全部 5 个技能平级放在 `skills/` 目录下，安装器会自动发现，不会产生嵌套重复。装到用户级目录在末尾加 `--global`。Windows PowerShell 若拦截 `npx.ps1`，把 `npx` 换成 `npx.cmd`。
 
 只列出可用技能、不安装：
 
 ```sh
-npx --yes skills add shendulcf/agent-scratch --full-depth --list
+npx --yes skills add shendulcf/agent-scratch --list
 ```
 
 ## Windows PowerShell 手动安装到 Codex
 
 ```powershell
 $skills = Join-Path $HOME '.codex/skills'
-$repo = Join-Path $skills 'agent-scratch'
+$repo = Join-Path $HOME '.local/share/agent-scratch-repo'
 git clone https://github.com/shendulcf/agent-scratch.git $repo
 if ($LASTEXITCODE -ne 0) { throw '克隆失败，请检查仓库访问权限和安装路径。' }
-foreach ($name in 'scratch-scan', 'scratch-status', 'scratch-keep', 'scratch-clean') {
+foreach ($name in 'agent-scratch', 'scratch-scan', 'scratch-status', 'scratch-keep', 'scratch-clean') {
 	New-Item -ItemType Junction -Path (Join-Path $skills $name) -Target (Join-Path $repo "skills/$name")
 }
 ```
