@@ -288,5 +288,174 @@ class ArtifactsTestCase(unittest.TestCase):
         self.assertEqual(tracked, {files[0], files[2]})
 
 
+    def test_task_metadata_filter_in_status_and_clean(self):
+        a = self.workspace / ".scratch" / "opt-a" / "bench.py"
+        b = self.workspace / ".scratch" / "opt-b" / "repro.py"
+        a.parent.mkdir(parents=True)
+        b.parent.mkdir(parents=True)
+        a.write_text("a", encoding="utf-8")
+        b.write_text("b", encoding="utf-8")
+
+        self.assertEqual(self.run_cli("register", "--task", "opt-a", "--", ".scratch/opt-a/bench.py").returncode, 0)
+        self.assertEqual(self.run_cli("register", "--task", "opt-b", "--", ".scratch/opt-b/repro.py").returncode, 0)
+
+        st_a = json.loads(self.run_cli("status", "--task", "opt-a", "--json").stdout)
+        self.assertEqual(st_a["total_registered"], 1)
+        self.assertEqual(st_a["groups"][0]["entries"][0]["task"], "opt-a")
+
+        cl_a = json.loads(self.run_cli("clean", "--task", "opt-a", "--json").stdout)
+        self.assertEqual(cl_a["counts"]["removed"], 1)
+        self.assertFalse(a.exists())
+        self.assertTrue(b.exists())
+
+    def test_clean_older_than_and_fail_closed_on_legacy_null_timestamp(self):
+        old_file = self.workspace / "old.txt"
+        new_file = self.workspace / "new.txt"
+        legacy_file = self.workspace / "legacy_no_ts.txt"
+        old_file.write_text("old", encoding="utf-8")
+        new_file.write_text("new", encoding="utf-8")
+        legacy_file.write_text("legacy", encoding="utf-8")
+
+        self.assertEqual(self.run_cli("register", "--", "old.txt", "new.txt", "legacy_no_ts.txt").returncode, 0)
+
+        # Backdate old.txt by 10 days, null out legacy_no_ts.txt timestamp
+        with closing(sqlite3.connect(self.db_path())) as conn, conn:
+            conn.execute("UPDATE files SET registered_at = registered_at - ? WHERE name = ?", (10 * 86400, "old.txt"))
+            conn.execute("UPDATE files SET registered_at = NULL WHERE name = ?", ("legacy_no_ts.txt",))
+
+        res = self.run_cli("clean", "--older-than", "7d", "--json")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        data = json.loads(res.stdout)
+        self.assertEqual(data["counts"]["removed"], 1)
+        self.assertFalse(old_file.exists())
+        self.assertTrue(new_file.exists())
+        self.assertTrue(legacy_file.exists())
+
+    def test_clean_prune_empty_dirs_strictly_inside_scratch(self):
+        nested = self.workspace / ".scratch" / "task1" / "sub" / "preview.html"
+        nested.parent.mkdir(parents=True)
+        nested.write_text("<h1>ok</h1>", encoding="utf-8")
+
+        outside_scratch = self.workspace / "custom_dir" / "repro.py"
+        outside_scratch.parent.mkdir()
+        outside_scratch.write_text("x=1", encoding="utf-8")
+
+        self.assertEqual(
+            self.run_cli("register", "--", ".scratch/task1/sub/preview.html", "custom_dir/repro.py").returncode, 0
+        )
+
+        res = self.run_cli("clean", "--prune-empty-dirs", "--json")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        data = json.loads(res.stdout)
+        self.assertEqual(data["counts"]["removed"], 2)
+        self.assertFalse(nested.exists())
+        self.assertFalse((self.workspace / ".scratch" / "task1" / "sub").exists())
+        self.assertFalse((self.workspace / ".scratch" / "task1").exists())
+        # Non-scratch directory must NEVER be pruned even if empty
+        self.assertTrue((self.workspace / "custom_dir").exists())
+        self.assertGreaterEqual(len(data["pruned_dirs"]), 2)
+
+    def test_scan_annotates_tracked_and_registered_and_filters_untracked(self):
+        self.init_git_repo()
+        tracked_shot = self.workspace / "before.png"
+        untracked_shot = self.workspace / "after.png"
+        tracked_shot.write_bytes(b"1")
+        untracked_shot.write_bytes(b"2")
+        subprocess.run(["git", "add", "before.png"], cwd=self.workspace, check=True)
+        self.assertEqual(self.run_cli("register", "--", "after.png").returncode, 0)
+
+        res_all = self.run_cli("scan", "--json")
+        self.assertEqual(res_all.returncode, 0, res_all.stderr)
+        by_path = {c["path"]: c for c in json.loads(res_all.stdout)["candidates"]}
+        self.assertTrue(by_path["before.png"]["tracked"])
+        self.assertFalse(by_path["before.png"]["registered"])
+        self.assertFalse(by_path["after.png"]["tracked"])
+        self.assertTrue(by_path["after.png"]["registered"])
+
+        res_untracked = self.run_cli("scan", "--untracked-only", "--json")
+        self.assertEqual(res_untracked.returncode, 0, res_untracked.stderr)
+        paths = [c["path"] for c in json.loads(res_untracked.stdout)["candidates"]]
+        self.assertEqual(paths, ["after.png"])
+
+    def test_parse_duration_seconds_validation(self):
+        self.assertEqual(artifacts.parse_duration_seconds("7d"), 7 * 86400)
+        self.assertEqual(artifacts.parse_duration_seconds("12h"), 12 * 3600)
+        self.assertEqual(artifacts.parse_duration_seconds("30m"), 30 * 60)
+        self.assertEqual(artifacts.parse_duration_seconds("45s"), 45)
+        for bad in ["", "0d", "-1d", "7w", "abc"]:
+            with self.assertRaises(ValueError):
+                artifacts.parse_duration_seconds(bad)
+
+    def test_unicode_and_spaces_in_filenames_with_git(self):
+        self.init_git_repo()
+        task_dir = self.workspace / ".scratch" / "优化任务 1"
+        task_dir.mkdir(parents=True)
+        tracked = task_dir / "保留 对比图.png"
+        disposable = task_dir / "临时 预览.html"
+        tracked.write_bytes(b"keep")
+        disposable.write_text("<h1>tmp</h1>", encoding="utf-8")
+        subprocess.run(["git", "add", str(tracked.relative_to(self.workspace))], cwd=self.workspace, check=True)
+
+        self.assertNotEqual(self.run_cli("register", "--", str(tracked.relative_to(self.workspace))).returncode, 0)
+        self.assertEqual(self.run_cli("register", "--", str(disposable.relative_to(self.workspace))).returncode, 0)
+
+        scan_data = json.loads(self.run_cli("scan", "--untracked-only", "--json").stdout)
+        self.assertEqual([c["path"] for c in scan_data["candidates"]], [str(disposable.relative_to(self.workspace))])
+
+        clean_data = json.loads(self.run_cli("clean", "--json").stdout)
+        self.assertEqual(clean_data["counts"]["removed"], 1)
+        self.assertTrue(tracked.exists())
+        self.assertFalse(disposable.exists())
+
+    def test_scan_untracked_only_fails_closed_when_git_errors(self):
+        self.init_git_repo()
+        f = self.workspace / "repro.py"
+        f.write_text("x=1", encoding="utf-8")
+        with mock.patch("artifacts.batch_git_tracked", return_value=(set(), {f: artifacts.GitCheckError("git broken")})):
+            import io
+            from contextlib import redirect_stdout
+
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                artifacts.scan(
+                    self.workspace,
+                    self.db_path(),
+                    os.path.normcase(str(self.workspace)),
+                    untracked_only=True,
+                    as_json=True,
+                )
+            data = json.loads(buf.getvalue())
+            self.assertEqual(data["candidates"], [])
+            self.assertTrue(any("git broken" in err for err in data["errors"]))
+
+    def test_workspace_config_skip_dirs_and_extra_patterns(self):
+        (self.workspace / ".agent-scratch.json").write_text(
+            json.dumps({"skip_dirs": ["datasets"], "extra_patterns": ["*.bak", "tmp_*.py"]}),
+            encoding="utf-8",
+        )
+        ds = self.workspace / "datasets"
+        ds.mkdir()
+        (ds / "before.png").write_bytes(b"img")
+        (self.workspace / "notes.bak").write_text("old", encoding="utf-8")
+        (self.workspace / "tmp_check.py").write_text("x=1", encoding="utf-8")
+
+        res = self.run_cli("scan", "--json")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        paths = sorted(c["path"] for c in json.loads(res.stdout)["candidates"])
+        self.assertEqual(paths, ["notes.bak", "tmp_check.py"])
+
+    def test_clean_preview_reports_prunable_empty_scratch_dirs(self):
+        f = self.workspace / ".scratch" / "task2" / "sub" / "preview.html"
+        f.parent.mkdir(parents=True)
+        f.write_text("hi", encoding="utf-8")
+        self.assertEqual(self.run_cli("register", "--", ".scratch/task2/sub/preview.html").returncode, 0)
+
+        res = self.run_cli("clean", "--preview", "--prune-empty-dirs", "--json")
+        self.assertEqual(res.returncode, 0, res.stderr)
+        data = json.loads(res.stdout)
+        self.assertTrue(f.exists())
+        self.assertIn(str(Path(".scratch/task2/sub")), data["pruned_dirs"])
+        self.assertIn(str(Path(".scratch/task2")), data["pruned_dirs"])
+
 if __name__ == "__main__":
     unittest.main()
