@@ -1,6 +1,6 @@
 ---
-name: agent-clean
-description: Preview or clean registered workspace artifacts (agent_clean, 清理产物).
+name: scratch-clean
+description: Preview or clean registered workspace scratch files (scratch_clean, 清理产物).
 disable-model-invocation: true
 ---
 

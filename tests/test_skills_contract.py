@@ -38,9 +38,10 @@ class SkillsContractTestCase(unittest.TestCase):
     def test_all_skills_have_valid_frontmatter(self):
         expected = {
             REPO_ROOT / "SKILL.md": "agent-scratch",
-            REPO_ROOT / "skills" / "agent-clean" / "SKILL.md": "agent-clean",
-            REPO_ROOT / "skills" / "agent-scan" / "SKILL.md": "agent-scan",
-            REPO_ROOT / "skills" / "agent-status" / "SKILL.md": "agent-status",
+            REPO_ROOT / "skills" / "scratch-clean" / "SKILL.md": "scratch-clean",
+            REPO_ROOT / "skills" / "scratch-keep" / "SKILL.md": "scratch-keep",
+            REPO_ROOT / "skills" / "scratch-scan" / "SKILL.md": "scratch-scan",
+            REPO_ROOT / "skills" / "scratch-status" / "SKILL.md": "scratch-status",
         }
         for path, expected_name in expected.items():
             self.assertTrue(path.exists(), f"missing skill file: {path}")
@@ -49,25 +50,35 @@ class SkillsContractTestCase(unittest.TestCase):
             self.assertEqual(fm.get("name"), expected_name)
             self.assertTrue(fm.get("description"), f"empty description in {path}")
 
-    def test_agent_clean_blocks_implicit_invocation_across_harnesses(self):
-        clean_skill = REPO_ROOT / "skills" / "agent-clean" / "SKILL.md"
+    def test_scratch_clean_blocks_implicit_invocation_across_harnesses(self):
+        clean_skill = REPO_ROOT / "skills" / "scratch-clean" / "SKILL.md"
         fm = parse_frontmatter(clean_skill.read_text(encoding="utf-8"))
         self.assertEqual(fm.get("disable-model-invocation"), "true")
 
-        codex_meta = REPO_ROOT / "skills" / "agent-clean" / "agents" / "openai.yaml"
-        self.assertTrue(codex_meta.exists(), "missing Codex agents/openai.yaml for agent-clean")
+        codex_meta = REPO_ROOT / "skills" / "scratch-clean" / "agents" / "openai.yaml"
+        self.assertTrue(codex_meta.exists(), "missing Codex agents/openai.yaml for scratch-clean")
         yaml_text = codex_meta.read_text(encoding="utf-8")
         self.assertIn("allow_implicit_invocation: false", yaml_text)
 
-    def test_no_stale_project_or_state_names(self):
-        stale = ("agent-artifact-manager", "artifact-hygiene")
+    def test_no_stale_project_or_subskill_names(self):
+        stale = (
+            "agent-artifact-manager",
+            "artifact-hygiene",
+            "agent-clean",
+            "agent-scan",
+            "agent-status",
+        )
         files_to_check = [
             REPO_ROOT / "README.md",
+            REPO_ROOT / "README.zh-CN.md",
+            REPO_ROOT / "docs" / "tutorial.md",
+            REPO_ROOT / "docs" / "tutorial.zh-CN.md",
             REPO_ROOT / "SKILL.md",
             REPO_ROOT / "scripts" / "artifacts.py",
-            REPO_ROOT / "skills" / "agent-clean" / "SKILL.md",
-            REPO_ROOT / "skills" / "agent-scan" / "SKILL.md",
-            REPO_ROOT / "skills" / "agent-status" / "SKILL.md",
+            REPO_ROOT / "skills" / "scratch-clean" / "SKILL.md",
+            REPO_ROOT / "skills" / "scratch-keep" / "SKILL.md",
+            REPO_ROOT / "skills" / "scratch-scan" / "SKILL.md",
+            REPO_ROOT / "skills" / "scratch-status" / "SKILL.md",
         ]
         for path in files_to_check:
             content = path.read_text(encoding="utf-8")
@@ -78,9 +89,10 @@ class SkillsContractTestCase(unittest.TestCase):
         known_flags = collect_cli_flags()
         skill_files = [
             REPO_ROOT / "SKILL.md",
-            REPO_ROOT / "skills" / "agent-clean" / "SKILL.md",
-            REPO_ROOT / "skills" / "agent-scan" / "SKILL.md",
-            REPO_ROOT / "skills" / "agent-status" / "SKILL.md",
+            REPO_ROOT / "skills" / "scratch-clean" / "SKILL.md",
+            REPO_ROOT / "skills" / "scratch-keep" / "SKILL.md",
+            REPO_ROOT / "skills" / "scratch-scan" / "SKILL.md",
+            REPO_ROOT / "skills" / "scratch-status" / "SKILL.md",
         ]
         for path in skill_files:
             content = path.read_text(encoding="utf-8")
