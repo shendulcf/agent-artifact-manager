@@ -1000,6 +1000,12 @@ def build_parser():
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
     try:
         sys.exit(run(build_parser().parse_args()))
     except (OSError, ValueError, sqlite3.Error, GitCheckError) as error:

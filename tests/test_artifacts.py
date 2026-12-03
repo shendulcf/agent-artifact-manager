@@ -1,7 +1,9 @@
 """Unit and integration tests for scripts/artifacts.py (stdlib only)."""
 import json
 import os
+import shutil
 import sqlite3
+import stat
 import subprocess
 import sys
 import tempfile
@@ -19,24 +21,40 @@ import artifacts  # noqa: E402
 
 class ArtifactsTestCase(unittest.TestCase):
     def setUp(self):
-        self.tempdir = tempfile.TemporaryDirectory()
-        self.base = Path(self.tempdir.name).resolve()
+        self.tempdir_path = tempfile.mkdtemp()
+        self.base = Path(self.tempdir_path).resolve()
         self.workspace = self.base / "project"
         self.workspace.mkdir()
         self.state_home = self.base / "state_home"
         self.state_home.mkdir()
 
     def tearDown(self):
-        self.tempdir.cleanup()
+        def _clear_readonly(func, path, _exc_info):
+            try:
+                os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
+                func(path)
+            except OSError:
+                pass
+
+        if os.path.exists(self.tempdir_path):
+            shutil.rmtree(self.tempdir_path, onerror=_clear_readonly)
 
     def run_cli(self, *args, workspace=None, env_override=None):
         env = os.environ.copy()
         env["HOME"] = str(self.state_home)
         env["LOCALAPPDATA"] = str(self.state_home)
+        env["PYTHONUTF8"] = "1"
         if env_override:
             env.update(env_override)
         cmd = [sys.executable, str(SCRIPT_PATH), "--workspace", str(workspace or self.workspace), *args]
-        return subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
+        return subprocess.run(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            env=env,
+        )
 
     def db_path(self):
         return self.state_home / "agent-scratch" / "registry.sqlite3"
@@ -394,7 +412,7 @@ class ArtifactsTestCase(unittest.TestCase):
         disposable = task_dir / "临时 预览.html"
         tracked.write_bytes(b"keep")
         disposable.write_text("<h1>tmp</h1>", encoding="utf-8")
-        subprocess.run(["git", "add", str(tracked.relative_to(self.workspace))], cwd=self.workspace, check=True)
+        subprocess.run(["git", "add", tracked.relative_to(self.workspace).as_posix()], cwd=self.workspace, check=True)
 
         self.assertNotEqual(self.run_cli("register", "--", str(tracked.relative_to(self.workspace))).returncode, 0)
         self.assertEqual(self.run_cli("register", "--", str(disposable.relative_to(self.workspace))).returncode, 0)
