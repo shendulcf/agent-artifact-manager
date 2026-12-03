@@ -12,7 +12,7 @@ Invocation syntax depends on the client: `$` in Codex, `/` in Claude Code and Cu
 
 | Skill | Example | What it does |
 | --- | --- | --- |
-| `agent-scratch` | `$agent-scratch organize verification files for the checkout fix` | Uses existing project folders, groups temporary files by task, and registers disposable files after verification |
+| `agent-scratch` | `$agent-scratch organize verification files for the checkout fix` | Stages new tests, repros, previews, and screenshots under `.scratch/<task>/` first; promotes verified tests and registers disposable files after review |
 | `scratch-scan` | `$scratch-scan scan this project` | Lists likely leftover scripts, previews, screenshots, and caches with Git and registry status (read-only) |
 | `scratch-status` | `$scratch-status` | Shows registered files grouped by task or directory, with byte sizes and current state |
 | `scratch-keep` | `$scratch-keep .scratch/opt-a/diff.png` | Removes files from the cleanup registry without deleting them, or prunes missing entries |
@@ -20,7 +20,7 @@ Invocation syntax depends on the client: `$` in Codex, `/` in Claude Code and Cu
 
 ## What gets deleted
 
-An agent registers a file only when the current task created it, verification is done, and nothing references it. Files meant for pull requests stay unregistered. Lasting checks belong in the project test suite. If a file was registered by mistake, run `scratch-keep` (or `unregister`) to take it off the list.
+During a task, newly generated tests, repro scripts, previews, and screenshots land in `.scratch/<task>/` first so the main repository stays clean. After review, lasting tests move into the project test suite, PR evidence stays unregistered, and only disposable files created by the task are registered. If a file was registered by mistake, run `scratch-keep` (or `unregister`) to take it off the list.
 
 `scan` matches paths and filenames only. It never guesses authorship, registers files, or deletes files. Before deleting anything, `clean` checks `lstat` identity (device, inode, size, mtime), SHA-256 hash, link status, and Git tracking status. Modified files, symlinks, junctions, and Git-tracked files are kept.
 

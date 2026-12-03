@@ -71,10 +71,10 @@ python3 "$TOOL" status --task opt-a
 Output:
 
 ```text
-.scratch/opt-a: files=3 known_bytes=42
+.scratch/opt-a: files=3 known_bytes=41
   eligible	15	.scratch/opt-a/bench.py
   eligible	9	.scratch/opt-a/diff.png
-  eligible	18	.scratch/opt-a/preview.html
+  eligible	17	.scratch/opt-a/preview.html
 3 registered files
 ```
 
@@ -106,11 +106,11 @@ python3 "$TOOL" scan --summary --untracked-only
 Output:
 
 ```text
-in a scratch or tool-cache directory: files=3 bytes=42
+in a scratch or tool-cache directory: files=3 bytes=41
   15	.scratch/opt-a/bench.py	[registered]
   9	.scratch/opt-a/diff.png
-  18	.scratch/opt-a/preview.html	[registered]
-candidates=3 bytes=42 errors=0
+  17	.scratch/opt-a/preview.html	[registered]
+candidates=3 bytes=41 errors=0
 ```
 
 The two files still in the registry show `[registered]`.

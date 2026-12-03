@@ -457,5 +457,21 @@ class ArtifactsTestCase(unittest.TestCase):
         self.assertIn(str(Path(".scratch/task2/sub")), data["pruned_dirs"])
         self.assertIn(str(Path(".scratch/task2")), data["pruned_dirs"])
 
+    def test_register_and_unregister_deduplicate_equivalent_paths(self):
+        f = self.workspace / "repro.py"
+        f.write_text("x=1\n", encoding="utf-8")
+
+        reg = self.run_cli("register", "--json", "--", "repro.py", "./repro.py")
+        self.assertEqual(reg.returncode, 0, reg.stderr)
+        reg_data = json.loads(reg.stdout)
+        self.assertEqual(reg_data["count"], 1)
+        self.assertEqual(reg_data["registered"], ["repro.py"])
+
+        unreg = self.run_cli("unregister", "--json", "--", "repro.py", "./repro.py")
+        self.assertEqual(unreg.returncode, 0, unreg.stderr)
+        unreg_data = json.loads(unreg.stdout)
+        self.assertEqual(unreg_data["counts"]["unregistered"], 1)
+        self.assertEqual(unreg_data["counts"]["not_found"], 0)
+
 if __name__ == "__main__":
     unittest.main()

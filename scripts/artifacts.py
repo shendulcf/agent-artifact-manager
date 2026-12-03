@@ -306,8 +306,8 @@ def inspect_registered_rows(root, rows):
     return resolved
 
 
-def compute_prunable_scratch_dirs(root, paths_to_remove):
-    """Return empty directories strictly under <root>/.scratch/ that would remain after removing paths."""
+def _collect_scratch_parent_candidates(root, paths):
+    """Return deepest-first candidate directories strictly inside <root>/.scratch/."""
     scratch_root = root / ".scratch"
     try:
         scratch_info = scratch_root.lstat()
@@ -316,18 +316,22 @@ def compute_prunable_scratch_dirs(root, paths_to_remove):
     if is_link_or_junction(scratch_info) or not stat.S_ISDIR(scratch_info.st_mode):
         return []
 
-    removed_set = set(paths_to_remove)
     candidates = set()
-    for path in removed_set:
+    for path in paths:
         for parent in path.parents:
             if parent == scratch_root or parent == root:
                 break
             if scratch_root in parent.parents:
                 candidates.add(parent)
+    return sorted(candidates, key=lambda d: len(d.parts), reverse=True)
 
+
+def compute_prunable_scratch_dirs(root, paths_to_remove):
+    """Return empty directories strictly under <root>/.scratch/ that would remain after removing paths."""
+    removed_set = set(paths_to_remove)
     prunable_set = set()
     prunable_rel = []
-    for directory in sorted(candidates, key=lambda d: len(d.parts), reverse=True):
+    for directory in _collect_scratch_parent_candidates(root, removed_set):
         try:
             info = directory.lstat()
             if is_link_or_junction(info) or not stat.S_ISDIR(info.st_mode):
@@ -343,24 +347,8 @@ def compute_prunable_scratch_dirs(root, paths_to_remove):
 
 def prune_empty_scratch_dirs(root, removed_paths):
     """Remove empty directories strictly under <root>/.scratch/ along removed file chains."""
-    scratch_root = root / ".scratch"
-    try:
-        scratch_info = scratch_root.lstat()
-    except OSError:
-        return []
-    if is_link_or_junction(scratch_info) or not stat.S_ISDIR(scratch_info.st_mode):
-        return []
-
-    candidates = set()
-    for path in removed_paths:
-        for parent in path.parents:
-            if parent == scratch_root or parent == root:
-                break
-            if scratch_root in parent.parents:
-                candidates.add(parent)
-
     pruned = []
-    for directory in sorted(candidates, key=lambda d: len(d.parts), reverse=True):
+    for directory in _collect_scratch_parent_candidates(root, removed_paths):
         try:
             info = directory.lstat()
             if is_link_or_junction(info) or not stat.S_ISDIR(info.st_mode):
@@ -590,10 +578,15 @@ def scan(root, db_path, workspace, summary=False, untracked_only=False, as_json=
 
 def register_files(root, db_path, workspace, files, task=None, as_json=False):
     resolved = []
+    seen_keys = set()
     for name in files:
         path, info = regular_path(root, name)
         if path == db_path or db_path.parent in path.parents:
             raise ValueError("registry is protected")
+        key = os.path.normcase(str(path.relative_to(root)))
+        if key in seen_keys:
+            continue
+        seen_keys.add(key)
         resolved.append((path, info))
 
     tracked, git_errors = batch_git_tracked([path for path, _ in resolved])
@@ -662,9 +655,14 @@ def unregister_files(root, db_path, workspace, files, prune_missing=False, as_js
         return
 
     normalized_targets = []
+    seen_targets = set()
     for f in files:
         rel = normalize_relative(f)
-        normalized_targets.append((os.path.normcase(str(rel)), str(rel)))
+        key = os.path.normcase(str(rel))
+        if key in seen_targets:
+            continue
+        seen_targets.add(key)
+        normalized_targets.append((key, str(rel)))
 
     unregistered = []
     not_found = []
@@ -771,6 +769,7 @@ def clean_files(
         inspected = inspect_registered_rows(root, rows)
         counts = {"removed": 0, "eligible": 0, "missing": 0, "kept": 0}
         items = []
+        eligible_paths = []
         for entry in inspected:
             display = entry["display"]
             state = entry["state"]
@@ -787,6 +786,8 @@ def clean_files(
                     print("KEPT", display, age_reason)
             elif state == "eligible":
                 counts["eligible"] += 1
+                if entry["path"] is not None:
+                    eligible_paths.append(entry["path"])
                 items.append({"path": display, "action": "eligible", "reason": None})
                 if not as_json:
                     print("ELIGIBLE", display)
@@ -796,14 +797,6 @@ def clean_files(
                 items.append({"path": display, "action": "kept", "reason": reason})
                 if not as_json:
                     print("KEPT", display, reason)
-
-        eligible_paths = [
-            entry["path"]
-            for entry in inspected
-            if entry["state"] == "eligible"
-            and _age_skip_reason(entry["registered_at"], min_age_seconds, now) is None
-            and entry["path"] is not None
-        ]
         pruned_dirs = compute_prunable_scratch_dirs(root, eligible_paths) if prune_empty_dirs else []
         if as_json:
             print(
